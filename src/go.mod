@@ -7,8 +7,8 @@ require (
 	code.cloudfoundry.org/go-diodes v0.0.0-20261109092731-97a033397c51
 	code.cloudfoundry.org/go-envstruct v1.7.0
 	code.cloudfoundry.org/go-loggregator/v10 v10.3.1
-	code.cloudfoundry.org/go-metric-registry v0.0.0-20261110084834-0138664d3a28
-	code.cloudfoundry.org/tlsconfig v0.73.0
+	code.cloudfoundry.org/go-metric-registry v0.0.0-20261123163429-a4fa8c0c5940
+	code.cloudfoundry.org/tlsconfig v0.74.0
 	github.com/cloudfoundry/dropsonde v1.1.0
 	github.com/cloudfoundry/sonde-go v0.0.0-20260818080958-d46298cd8513
 	github.com/go-chi/chi/v5 v5.5.0
@@ -18,7 +18,7 @@ require (
 	github.com/onsi/gomega v1.44.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0
-	github.com/valyala/fasthttp v1.80.0
+	github.com/valyala/fasthttp v1.81.0
 	go.opentelemetry.io/proto/otlp v1.11.1
 	golang.org/x/net v0.63.0
 	google.golang.org/grpc v1.85.0
@@ -52,6 +52,6 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect
-	google.golang.org/genproto/googleapis/api v0.0.0-20261118221215-c8830f628b3f // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261118221215-c8830f628b3f // indirect
+	google.golang.org/genproto/googleapis/api v0.0.0-20261123191846-1e707ab9fbc2 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261123191846-1e707ab9fbc2 // indirect
 )
