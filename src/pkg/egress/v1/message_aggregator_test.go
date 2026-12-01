@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"log"
-	"os"
 	"sync"
 	"time"
 
@@ -264,8 +263,9 @@ var _ = Describe("MessageAggregator", func() {
 
 			It("logs when counter totals are reset", func() {
 				var buf bytes.Buffer
+				originalWriter := log.Writer()
 				log.SetOutput(&buf)
-				DeferCleanup(func() { log.SetOutput(os.Stderr) })
+				DeferCleanup(func() { log.SetOutput(originalWriter) })
 
 				messageAggregator.Write(createDeltaOneCounter("sentinel"))
 				writeFillers(0, 10000)
