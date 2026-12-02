@@ -1,8 +1,16 @@
 package syslog_test
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"net/url"
+	"time"
 
 	v2 "code.cloudfoundry.org/loggregator-agent-release/src/pkg/ingress/v2"
 	. "github.com/onsi/ginkgo/v2"
@@ -11,6 +19,23 @@ import (
 	metricsHelpers "code.cloudfoundry.org/go-metric-registry/testhelpers"
 	"code.cloudfoundry.org/loggregator-agent-release/src/pkg/egress/syslog"
 )
+
+func generateCAPEM() []byte {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	Expect(err).ToNot(HaveOccurred())
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "tenant-ca"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	Expect(err).ToNot(HaveOccurred())
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+}
 
 var _ = Describe("EgressFactory", func() {
 	var (
@@ -122,6 +147,50 @@ var _ = Describe("EgressFactory", func() {
 				_, err = f.NewWriter(urlBinding, logClient)
 				Expect(err).ToNot(HaveOccurred())
 			})
+		})
+	})
+
+	Context("when a binding supplies a CA", func() {
+		var (
+			internalCfg, externalCfg *tls.Config
+			basePool                 *x509.CertPool
+			ca                       []byte
+		)
+
+		BeforeEach(func() {
+			// Mirror syslog_agent.go, where both configs share a single pool.
+			shared := x509.NewCertPool()
+			internalCfg = &tls.Config{RootCAs: shared} //nolint:gosec
+			externalCfg = &tls.Config{RootCAs: shared} //nolint:gosec
+			basePool = shared.Clone()
+			f = syslog.NewWriterFactory(internalCfg, externalCfg, syslog.NetworkTimeoutConfig{}, sm)
+			ca = generateCAPEM()
+		})
+
+		DescribeTable("does not add the CA to the factory's shared trust pool",
+			func(scheme string, internalTLS bool) {
+				u, err := url.Parse(scheme + "://syslog.example.com")
+				Expect(err).ToNot(HaveOccurred())
+
+				_, err = f.NewWriter(&syslog.URLBinding{URL: u, CA: ca, InternalTls: internalTLS}, logClient)
+				Expect(err).ToNot(HaveOccurred())
+
+				Expect(externalCfg.RootCAs.Equal(basePool)).To(BeTrue())
+				Expect(internalCfg.RootCAs.Equal(basePool)).To(BeTrue())
+			},
+			Entry("syslog-tls external", "syslog-tls", false),
+			Entry("syslog-tls internal", "syslog-tls", true),
+			Entry("https external", "https", false),
+			Entry("https internal", "https", true),
+		)
+
+		It("accepts a CA when the base config has no RootCAs", func() {
+			f = syslog.NewWriterFactory(&tls.Config{}, &tls.Config{}, syslog.NetworkTimeoutConfig{}, sm) //nolint:gosec
+			u, err := url.Parse("syslog-tls://syslog.example.com")
+			Expect(err).ToNot(HaveOccurred())
+
+			_, err = f.NewWriter(&syslog.URLBinding{URL: u, CA: ca}, logClient)
+			Expect(err).ToNot(HaveOccurred())
 		})
 	})
 
