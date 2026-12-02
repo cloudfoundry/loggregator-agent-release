@@ -19,6 +19,7 @@ import (
 	"code.cloudfoundry.org/loggregator-agent-release/src/pkg/egress/syslog"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	"github.com/valyala/fasthttp"
 )
 
 var stringTo256Chars string
@@ -58,6 +59,7 @@ var _ = Describe("HTTPS_batch", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 			syslog.WithBatchSize(1000),
@@ -143,7 +145,7 @@ var _ = Describe("HTTPS_batch", func() {
 
 	Describe("response body limit", func() {
 		It("caps the response body of the batch client", func() {
-			client := syslog.HTTPBatchClient(netConf, skipSSLTLSConfig)
+			client := syslog.HTTPBatchClient(netConf, skipSSLTLSConfig, nil)
 			Expect(client.MaxResponseBodySize).To(Equal(syslog.MaxResponseBodySize))
 		})
 
@@ -166,6 +168,7 @@ var _ = Describe("HTTPS_batch", func() {
 				oversizedBinding,
 				netConf,
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 				syslog.WithBatchSize(1000),
@@ -219,6 +222,7 @@ var _ = Describe("HTTPS_batch", func() {
 					IPChecker:   fakeChecker,
 				},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 				syslog.WithSendInterval(10*time.Millisecond),
@@ -251,6 +255,7 @@ var _ = Describe("HTTPS_batch", func() {
 					IPChecker:   fakeChecker,
 				},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 				syslog.WithSendInterval(10*time.Millisecond),
@@ -264,6 +269,34 @@ var _ = Describe("HTTPS_batch", func() {
 			Eventually(drain.getMessagesSize, 500*time.Millisecond).Should(Equal(1))
 		})
 
+		It("dials through the supplied dialer, so writers sharing it share one DNS cache", func() {
+			drain := newBatchMockDrain(http.StatusOK)
+			defer drain.Close()
+
+			lookups := &countingResolver{}
+			shared := &fasthttp.TCPDialer{Concurrency: 1000, Resolver: lookups}
+			conf := syslog.NetworkTimeoutConfig{DialTimeout: time.Second, IPChecker: fakeChecker}
+
+			for i := 0; i < 2; i++ {
+				b := buildURLBinding(drain.URL, "test-app-id", "test-hostname")
+				writer := syslog.NewHTTPSBatchWriter(
+					b,
+					conf,
+					skipSSLTLSConfig,
+					shared,
+					&metricsHelpers.SpyMetric{},
+					c,
+					syslog.WithSendInterval(10*time.Millisecond),
+				)
+				defer writer.Close()
+
+				batchWriter := writer.(*syslog.HTTPSBatchWriter)
+				Expect(batchWriter.HTTPSWriter.Write(env)).To(Succeed())
+			}
+
+			Expect(lookups.count()).To(Equal(1))
+		})
+
 		It("delivers messages when NetworkTimeoutConfig is zero-value (nil checker)", func() {
 			drain := newBatchMockDrain(http.StatusOK)
 			defer drain.Close()
@@ -274,6 +307,7 @@ var _ = Describe("HTTPS_batch", func() {
 				b,
 				syslog.NetworkTimeoutConfig{},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 				syslog.WithSendInterval(10*time.Millisecond),
@@ -303,6 +337,7 @@ var _ = Describe("HTTPS_batch", func() {
 				b,
 				syslog.NetworkTimeoutConfig{},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 				syslog.WithSendInterval(10*time.Millisecond),

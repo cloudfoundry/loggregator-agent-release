@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -41,6 +42,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			&tls.Config{MinVersion: tls.VersionTLS12},
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -62,6 +64,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -80,6 +83,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -105,6 +109,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -130,6 +135,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -179,6 +185,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -215,6 +222,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			sm,
 			c,
 		)
@@ -239,6 +247,7 @@ var _ = Describe("HTTPWriter", func() {
 			b,
 			netConf,
 			skipSSLTLSConfig,
+			nil,
 			&metricsHelpers.SpyMetric{},
 			c,
 		)
@@ -260,7 +269,7 @@ var _ = Describe("HTTPWriter", func() {
 			defer server.Close()
 
 			b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 			env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 			Expect(writer.Write(env)).To(Succeed())
@@ -287,7 +296,7 @@ var _ = Describe("HTTPWriter", func() {
 			defer server.Close()
 
 			b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 			env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 			Expect(writer.Write(env)).To(HaveOccurred())
@@ -325,7 +334,7 @@ var _ = Describe("HTTPWriter", func() {
 			}()
 
 			b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 			env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 			err := writer.Write(env)
@@ -351,7 +360,7 @@ var _ = Describe("HTTPWriter", func() {
 				defer server.Close()
 
 				b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 				env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 				Expect(writer.Write(env)).To(Succeed())
@@ -373,7 +382,7 @@ var _ = Describe("HTTPWriter", func() {
 				defer server.Close()
 
 				b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 				env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 				Expect(writer.Write(env)).To(HaveOccurred())
@@ -409,7 +418,7 @@ var _ = Describe("HTTPWriter", func() {
 				}()
 
 				b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+				writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 				env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 				Expect(writer.Write(env)).To(MatchError(fasthttp.ErrBodyTooLarge))
@@ -449,7 +458,7 @@ var _ = Describe("HTTPWriter", func() {
 			}()
 
 			b := buildURLBinding(server.URL, "test-app-id", "test-hostname")
-			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, &metricsHelpers.SpyMetric{}, c)
+			writer := syslog.NewHTTPSWriter(b, netConf, skipSSLTLSConfig, nil, &metricsHelpers.SpyMetric{}, c)
 			env := buildLogEnvelope("APP", "1", "just a test", loggregator_v2.Log_OUT)
 
 			Expect(writer.Write(env)).To(MatchError(fasthttp.ErrBodyTooLarge))
@@ -481,6 +490,7 @@ var _ = Describe("HTTPWriter", func() {
 					IPChecker:   fakeChecker,
 				},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 			)
@@ -490,6 +500,23 @@ var _ = Describe("HTTPWriter", func() {
 			Expect(err).To(HaveOccurred())
 			Expect(errors.Is(err, syslog.ErrBlockedAddress)).To(BeTrue())
 			Expect(drain.getMessagesSize()).To(Equal(0))
+		})
+
+		It("dials through the supplied dialer, so writers sharing it share one DNS cache", func() {
+			drain := newMockPlainOKDrain()
+			defer drain.Close()
+
+			lookups := &countingResolver{}
+			shared := &fasthttp.TCPDialer{Concurrency: 1000, Resolver: lookups}
+			conf := syslog.NetworkTimeoutConfig{DialTimeout: time.Second, IPChecker: fakeChecker}
+
+			for i := 0; i < 2; i++ {
+				b := buildURLBinding(drain.URL, "test-app-id", "test-hostname")
+				writer := syslog.NewHTTPSWriter(b, conf, nil, shared, &metricsHelpers.SpyMetric{}, c)
+				Expect(writer.Write(env)).To(Succeed())
+			}
+
+			Expect(lookups.count()).To(Equal(1))
 		})
 
 		It("fails write/dial with ErrBlockedAddress when IPChecker blocks loopback (plain HTTP)", func() {
@@ -505,6 +532,7 @@ var _ = Describe("HTTPWriter", func() {
 					DialTimeout: 100 * time.Millisecond,
 					IPChecker:   fakeChecker,
 				},
+				nil,
 				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
@@ -531,6 +559,7 @@ var _ = Describe("HTTPWriter", func() {
 					IPChecker:   fakeChecker,
 				},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 			)
@@ -550,6 +579,7 @@ var _ = Describe("HTTPWriter", func() {
 				b,
 				syslog.NetworkTimeoutConfig{},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 			)
@@ -575,6 +605,7 @@ var _ = Describe("HTTPWriter", func() {
 				b,
 				syslog.NetworkTimeoutConfig{},
 				skipSSLTLSConfig,
+				nil,
 				&metricsHelpers.SpyMetric{},
 				c,
 			)
@@ -730,4 +761,22 @@ func buildURLBinding(u, appID, hostname string) *syslog.URLBinding {
 		Hostname: hostname,
 		Context:  context.Background(),
 	}
+}
+
+type countingResolver struct {
+	mu sync.Mutex
+	n  int
+}
+
+func (r *countingResolver) LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error) {
+	r.mu.Lock()
+	r.n++
+	r.mu.Unlock()
+	return net.DefaultResolver.LookupIPAddr(ctx, host)
+}
+
+func (r *countingResolver) count() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.n
 }

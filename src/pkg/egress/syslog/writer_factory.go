@@ -9,6 +9,7 @@ import (
 	metrics "code.cloudfoundry.org/go-metric-registry"
 	"code.cloudfoundry.org/loggregator-agent-release/src/pkg/egress"
 	v2 "code.cloudfoundry.org/loggregator-agent-release/src/pkg/ingress/v2"
+	"github.com/valyala/fasthttp"
 )
 
 type metricClient interface {
@@ -44,15 +45,26 @@ type WriterFactory struct {
 	netConf           NetworkTimeoutConfig
 	m                 metricClient
 	ipChecker         IPChecker
+	// httpDialer is created once and shared by every per-app HTTPS writer, so
+	// the DNS cache and the 1000-dial limit are global, as with fasthttp's
+	// default dialer. Nil when there is no ipChecker.
+	httpDialer *fasthttp.TCPDialer
 }
 
 func NewWriterFactory(internalTlsConfig *tls.Config, externalTlsConfig *tls.Config, netConf NetworkTimeoutConfig, m metricClient, ipChecker IPChecker) WriterFactory {
+	var httpDialer *fasthttp.TCPDialer
+	if ipChecker != nil {
+		netConf := netConf
+		netConf.IPChecker = ipChecker
+		httpDialer = checkedTCPDialer(netConf)
+	}
 	return WriterFactory{
 		internalTlsConfig: internalTlsConfig,
 		externalTlsConfig: externalTlsConfig,
 		netConf:           netConf,
 		m:                 m,
 		ipChecker:         ipChecker,
+		httpDialer:        httpDialer,
 	}
 }
 
@@ -123,6 +135,7 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 			ub,
 			netConf,
 			tlsCfg,
+			f.httpDialer,
 			egressMetric,
 			converter,
 		)
@@ -131,6 +144,7 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 			ub,
 			netConf,
 			tlsCfg,
+			f.httpDialer,
 			egressMetric,
 			converter,
 		)
