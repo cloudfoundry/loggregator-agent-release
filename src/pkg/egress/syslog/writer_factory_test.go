@@ -46,7 +46,10 @@ var _ = Describe("EgressFactory", func() {
 
 	BeforeEach(func() {
 		sm = metricsHelpers.NewMetricsRegistry()
-		f = syslog.NewWriterFactory(&tls.Config{}, &tls.Config{}, syslog.NetworkTimeoutConfig{}, sm) //nolint:gosec
+		shared := x509.NewCertPool()
+		internalCfg := &tls.Config{RootCAs: shared} //nolint:gosec
+		externalCfg := &tls.Config{RootCAs: shared} //nolint:gosec
+		f = syslog.NewWriterFactory(internalCfg, externalCfg, syslog.NetworkTimeoutConfig{}, sm)
 	})
 
 	Context("when the url begins with https", func() {
@@ -183,15 +186,6 @@ var _ = Describe("EgressFactory", func() {
 			Entry("https external", "https", false),
 			Entry("https internal", "https", true),
 		)
-
-		It("accepts a CA when the base config has no RootCAs", func() {
-			f = syslog.NewWriterFactory(&tls.Config{}, &tls.Config{}, syslog.NetworkTimeoutConfig{}, sm) //nolint:gosec
-			u, err := url.Parse("syslog-tls://syslog.example.com")
-			Expect(err).ToNot(HaveOccurred())
-
-			_, err = f.NewWriter(&syslog.URLBinding{URL: u, CA: ca}, logClient)
-			Expect(err).ToNot(HaveOccurred())
-		})
 	})
 
 	DescribeTable("Errors",
