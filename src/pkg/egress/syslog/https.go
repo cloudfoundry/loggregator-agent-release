@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/url"
 	"strings"
 	"time"
@@ -28,11 +29,12 @@ func NewHTTPSWriter(
 	binding *URLBinding,
 	netConf NetworkTimeoutConfig,
 	tlsConf *tls.Config,
+	dialer *fasthttp.TCPDialer,
 	egressMetric metrics.Counter,
 	c *Converter,
 ) egress.WriteCloser {
 
-	client := httpClient(netConf, tlsConf)
+	client := httpClient(netConf, tlsConf, dialer)
 	return &HTTPSWriter{
 		url:             binding.URL,
 		appID:           binding.AppID,
@@ -109,8 +111,13 @@ func (*HTTPSWriter) Close() error {
 // paths. StreamResponseBody must not be enabled because it ignores this limit.
 const maxResponseBodySize = 4096
 
-func httpClient(_ NetworkTimeoutConfig, tlsConf *tls.Config) *fasthttp.Client {
-	return &fasthttp.Client{
+// httpClient builds the fasthttp client for HTTPS drains. When netConf has an
+// IPChecker, dials go through dialer so the blacklist is enforced; callers
+// pass one dialer shared by all writers (one DNS cache, one concurrency
+// limit). A nil dialer makes httpClient build its own. Without an IPChecker
+// the dialer is ignored and fasthttp's default dialer is used.
+func httpClient(netConf NetworkTimeoutConfig, tlsConf *tls.Config, dialer *fasthttp.TCPDialer) *fasthttp.Client {
+	client := &fasthttp.Client{
 		MaxConnsPerHost:     5,
 		MaxIdleConnDuration: 90 * time.Second,
 		MaxResponseBodySize: maxResponseBodySize,
@@ -118,4 +125,22 @@ func httpClient(_ NetworkTimeoutConfig, tlsConf *tls.Config) *fasthttp.Client {
 		ReadTimeout:         20 * time.Second,
 		WriteTimeout:        20 * time.Second,
 	}
+
+	if netConf.IPChecker != nil {
+		// Keep fasthttp's dialer (DNS cache, round-robin, concurrency limit)
+		// and enforce the blacklist inside its resolver.
+		if dialer == nil {
+			dialer = checkedTCPDialer(netConf)
+		}
+		client.DialTimeout = func(addr string, timeout time.Duration) (net.Conn, error) {
+			// Mirrors fasthttp's default dial selection (callDialFunc). addr
+			// already carries a port: Client.Do adds it before dialing.
+			if timeout > 0 {
+				return dialer.DialTimeout(addr, timeout)
+			}
+			return dialer.Dial(addr)
+		}
+	}
+
+	return client
 }
