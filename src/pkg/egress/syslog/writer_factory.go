@@ -2,7 +2,6 @@ package syslog
 
 import (
 	"crypto/tls"
-	"crypto/x509"
 	"fmt"
 	"net/url"
 
@@ -69,16 +68,8 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 		tlsCfg.Certificates = []tls.Certificate{cert}
 	}
 	if len(ub.CA) > 0 {
-		// tls.Config.Clone is shallow: RootCAs is shared with the factory's base
-		// config, so copy the pool before adding this drain's CA to it.
-		// The agent always sets RootCAs (see drainTLSConfig), so the nil case only
-		// arises for factories built without a pool, e.g. in tests.
-		if tlsCfg.RootCAs == nil {
-			// A test scenario
-			tlsCfg.RootCAs = x509.NewCertPool()
-		} else {
-			tlsCfg.RootCAs = tlsCfg.RootCAs.Clone()
-		}
+		// tls.Config.Clone is shallow; isolate this drain's CA from the shared pool.
+		tlsCfg.RootCAs = tlsCfg.RootCAs.Clone()
 		ok := tlsCfg.RootCAs.AppendCertsFromPEM(ub.CA)
 		if !ok {
 			err := NewWriterFactoryErrorf(ub.URL, "failed to load root CA")
