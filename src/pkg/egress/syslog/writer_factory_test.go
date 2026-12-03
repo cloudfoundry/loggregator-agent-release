@@ -171,7 +171,7 @@ var _ = Describe("EgressFactory", func() {
 			internalCfg = &tls.Config{RootCAs: shared} //nolint:gosec
 			externalCfg = &tls.Config{RootCAs: shared} //nolint:gosec
 			basePool = shared.Clone()
-			f = syslog.NewWriterFactory(internalCfg, externalCfg, syslog.NetworkTimeoutConfig{}, sm)
+			f = syslog.NewWriterFactory(internalCfg, externalCfg, syslog.NetworkTimeoutConfig{}, sm, nil)
 			ca = generateCAPEM()
 		})
 
@@ -193,7 +193,7 @@ var _ = Describe("EgressFactory", func() {
 		)
 
 		It("accepts a CA when the base config has no RootCAs", func() {
-			f = syslog.NewWriterFactory(&tls.Config{}, &tls.Config{}, syslog.NetworkTimeoutConfig{}, sm) //nolint:gosec
+			f = syslog.NewWriterFactory(&tls.Config{}, &tls.Config{}, syslog.NetworkTimeoutConfig{}, sm, nil) //nolint:gosec
 			u, err := url.Parse("syslog-tls://syslog.example.com")
 			Expect(err).ToNot(HaveOccurred())
 
