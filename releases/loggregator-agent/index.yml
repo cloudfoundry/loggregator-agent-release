@@ -45,6 +45,8 @@ builds:
     version: 8.3.3
   2f7db85c-ed20-4e1d-5e8f-8b47086c298f:
     version: 6.1.2
+  310c0ba1-8a2f-4d3f-6d4f-831229bc17c3:
+    version: 8.3.33
   3289f1a8-dd35-4d93-70dd-966935517351:
     version: 5.3.2
   32fcd65b-a67e-4a8a-5964-b1d475ae6893:

@@ -1,0 +1,141 @@
+name: loggregator-agent
+version: 8.3.33
+commit_hash: 9b7c9a0e
+uncommitted_changes: false
+jobs:
+- name: loggr-forwarder-agent
+  version: afab09433bcd05460a2db53ec4d93d2ff200b2e95ecdf47f013c0013c5587939
+  fingerprint: afab09433bcd05460a2db53ec4d93d2ff200b2e95ecdf47f013c0013c5587939
+  sha1: sha256:15622a07cc01d2e155b7e3d03989e5e073e13dee32020e15a2bd071a3747afc2
+  packages:
+  - forwarder-agent
+- name: loggr-forwarder-agent-windows
+  version: fe984c40d95196595cadee172f921895c1f2b64a746457c707dfc5faf1e302e7
+  fingerprint: fe984c40d95196595cadee172f921895c1f2b64a746457c707dfc5faf1e302e7
+  sha1: sha256:30795661003eba6c260d9b66f3f40a33c927ec6c98b5af36d5de6f7de01e2d00
+  packages:
+  - forwarder-agent-windows
+- name: loggr-syslog-agent
+  version: 8cd2ecdb9a377f966bc589fcd218a9ba707dd6b1733965a3276d88c59a6f4625
+  fingerprint: 8cd2ecdb9a377f966bc589fcd218a9ba707dd6b1733965a3276d88c59a6f4625
+  sha1: sha256:173a640c24f9f5019cedf10a51304babcbe8c284f91082853dee6b11d39952f4
+  packages:
+  - syslog-agent
+- name: loggr-syslog-agent-windows
+  version: 51e4445a29945467479247bd9106789b5ef7ea382ea20a1fb501a0e54693d45e
+  fingerprint: 51e4445a29945467479247bd9106789b5ef7ea382ea20a1fb501a0e54693d45e
+  sha1: sha256:ff629af68a05995326afbe40288cee7cd9b722475b22e64540de76bd05002c65
+  packages:
+  - syslog-agent-windows
+- name: loggr-syslog-binding-cache
+  version: c5be77ee1d061e21122aa4ac80b97ced012e837cbb0a538393de2011e1eacac7
+  fingerprint: c5be77ee1d061e21122aa4ac80b97ced012e837cbb0a538393de2011e1eacac7
+  sha1: sha256:0efaa40fef2bce4de04188efc22f4c086dfb909ab1b453041b69db86f951753e
+  packages:
+  - binding-cache
+- name: loggr-udp-forwarder
+  version: 454f66e0f16e1c39d8a4dd1b33cd6c5054783e31d54afeb9440bba9e3d25d547
+  fingerprint: 454f66e0f16e1c39d8a4dd1b33cd6c5054783e31d54afeb9440bba9e3d25d547
+  sha1: sha256:af5897e331f80cfcabb0028d311b5df45267ddc15f217b0c188dca1577ea3c25
+  packages:
+  - udp-forwarder
+- name: loggregator_agent
+  version: 8679b525909ba78c0209a9fb2ae48f092571b74fb3145036ca88671d35c793e0
+  fingerprint: 8679b525909ba78c0209a9fb2ae48f092571b74fb3145036ca88671d35c793e0
+  sha1: sha256:c8774e6890b4bf1a45cfc9ed85f94f6f36170b03982199966a74a3397579f5ae
+  packages:
+  - loggregator_agent
+- name: loggregator_agent_windows
+  version: fd88384521faa3b1eb441612951feacef45218df4da51c3b8fc3e24865c46aab
+  fingerprint: fd88384521faa3b1eb441612951feacef45218df4da51c3b8fc3e24865c46aab
+  sha1: sha256:31e8bc1a22deb4abddba4e9ef6cf4ad052c855f3da14ce441deae672a5011772
+  packages:
+  - loggregator_agent_windows
+- name: prom_scraper
+  version: 963676500c668ab7f4cc95ebf23901b6aa5a60a5ec2450192c7b0c1cd1628670
+  fingerprint: 963676500c668ab7f4cc95ebf23901b6aa5a60a5ec2450192c7b0c1cd1628670
+  sha1: sha256:944a10d89fd75fe852f40bb4f39edb6fce3553748f8d016828508ab2238bfd88
+  packages:
+  - prom_scraper
+- name: prom_scraper_windows
+  version: fa06a5ea9745fb2c32b94fd579fd89aa0e9aaae8112b9e9058b53c023ad7f630
+  fingerprint: fa06a5ea9745fb2c32b94fd579fd89aa0e9aaae8112b9e9058b53c023ad7f630
+  sha1: sha256:9559019e8f2ec5992a4a2c74218c1b0bb80874a29c45150388c62513db4d61be
+  packages:
+  - prom_scraper_windows
+packages:
+- name: binding-cache
+  version: ad0c8c219e567e4618c062b13ff7e46695f21975e5709fd957c283a2a826f7aa
+  fingerprint: ad0c8c219e567e4618c062b13ff7e46695f21975e5709fd957c283a2a826f7aa
+  sha1: sha256:bba3eef7d481f47d80503a36464ab5bc3237d7fab616f1aec3cf84e66fc334d0
+  dependencies:
+  - golang-1.27-linux
+- name: forwarder-agent
+  version: 672c516754799de63271bfbaf0ca7503def2b0a1037582a86ccdf8c3363bd5ff
+  fingerprint: 672c516754799de63271bfbaf0ca7503def2b0a1037582a86ccdf8c3363bd5ff
+  sha1: sha256:cefc0602c2d9c834cd9d69463c286bbca17890dceb62feaa3f20825b3d39674b
+  dependencies:
+  - golang-1.27-linux
+- name: forwarder-agent-windows
+  version: 6d25469eeed55a9afd2c1723429c2980d220a0b7e00bc51d269c3f7743454d0a
+  fingerprint: 6d25469eeed55a9afd2c1723429c2980d220a0b7e00bc51d269c3f7743454d0a
+  sha1: sha256:0c655323ef9bfa51c6b62991145e7271c57be97b6e4bdd6578bb76e847a12272
+  dependencies:
+  - golang-1.27-windows
+- name: golang-1.27-linux
+  version: a4b9691a812fb7d4d176d4e4f8c781a9eb2184b10c63cb78d6ad113ade19d2dc
+  fingerprint: a4b9691a812fb7d4d176d4e4f8c781a9eb2184b10c63cb78d6ad113ade19d2dc
+  sha1: sha256:25a783cdf574df21e2492aa676282f0907a06db377eca9b73cd7efaf483fff79
+  dependencies: []
+- name: golang-1.27-windows
+  version: 08a0224079aa0d2d3d4a21ffd6359b076dadb3f676473ff9645f43aa6b613f60
+  fingerprint: 08a0224079aa0d2d3d4a21ffd6359b076dadb3f676473ff9645f43aa6b613f60
+  sha1: sha256:510d909a59b3902e91c143d249fd9d611141f4b89b15a80e020c4bae9458a369
+  dependencies: []
+- name: loggregator_agent
+  version: 1fd6aa85ea8581abad07876cb205ab9555557efbc89e4d25c54e03bb42720c07
+  fingerprint: 1fd6aa85ea8581abad07876cb205ab9555557efbc89e4d25c54e03bb42720c07
+  sha1: sha256:dd4825b3fa5d1dd56b55fc12124af59bfd299ce8df8f73127693513e99f60d00
+  dependencies:
+  - golang-1.27-linux
+- name: loggregator_agent_windows
+  version: c0830f543977d233ad1dbcbad900c4e7e49fa0ce8f1057f6d9cf0ff0cf7d2fa2
+  fingerprint: c0830f543977d233ad1dbcbad900c4e7e49fa0ce8f1057f6d9cf0ff0cf7d2fa2
+  sha1: sha256:edd904cdb6e679adc36031221e4fac42277b92df170803e80bbd010db29b3e2f
+  dependencies:
+  - golang-1.27-windows
+- name: prom_scraper
+  version: ab415e55e99b390ec570ca35ed2840f8f58957e809f8d59e2ed4061d8f7c536c
+  fingerprint: ab415e55e99b390ec570ca35ed2840f8f58957e809f8d59e2ed4061d8f7c536c
+  sha1: sha256:c9d761c0913ef0eca4101854ee3db30fe6664e6c1158015ecbfb6777ea35537e
+  dependencies:
+  - golang-1.27-linux
+- name: prom_scraper_windows
+  version: b8bc56930ce080044ea41fd54d4b56ddcbdf2f5a8edafa75a5077fc0a2c183d0
+  fingerprint: b8bc56930ce080044ea41fd54d4b56ddcbdf2f5a8edafa75a5077fc0a2c183d0
+  sha1: sha256:f0b9e64dc68f9fedfb250502660f0c449d2b45100276014f8321894d7d464441
+  dependencies:
+  - golang-1.27-windows
+- name: syslog-agent
+  version: 90a9f7260f2b35d58ee4cd4f12b5442f7ff1382603f8c8b52a7883622bcf3bfb
+  fingerprint: 90a9f7260f2b35d58ee4cd4f12b5442f7ff1382603f8c8b52a7883622bcf3bfb
+  sha1: sha256:212c2793237a1585f14e0cce6ef0e7fad75c965f978b4138d2602b20a876a3a7
+  dependencies:
+  - golang-1.27-linux
+- name: syslog-agent-windows
+  version: 161e08748af757cfe33a83b06424f39bb92dac1867e59e77db73c8767a2f4424
+  fingerprint: 161e08748af757cfe33a83b06424f39bb92dac1867e59e77db73c8767a2f4424
+  sha1: sha256:4714bdc8aba379d15bc675f181298b280b35691698830d81c08f61e5cb9c770c
+  dependencies:
+  - golang-1.27-windows
+- name: udp-forwarder
+  version: 9bf6fcd7fe79188b58770a4a43326908873716560b416f2597f5de9d9b3f8bc1
+  fingerprint: 9bf6fcd7fe79188b58770a4a43326908873716560b416f2597f5de9d9b3f8bc1
+  sha1: sha256:dbe65ec975eb2a3f49ccad87464c69bfcc5f447d17f6674736085701e57a5383
+  dependencies:
+  - golang-1.27-linux
+license:
+  version: b3d3a6be0a737881904a718497cb593042aa0ec56ad91b93934e395a2f9c1a3d
+  fingerprint: b3d3a6be0a737881904a718497cb593042aa0ec56ad91b93934e395a2f9c1a3d
+  sha1: sha256:423bf4b0d11566b04fbc7cb32949a149a83a7ffc79b5a5437bff4216463fca67
+no_compression: false
