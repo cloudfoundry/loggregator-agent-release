@@ -202,11 +202,12 @@ func NewHTTPSBatchWriter(
 	binding *URLBinding,
 	netConf NetworkTimeoutConfig,
 	tlsConf *tls.Config,
+	dialer *fasthttp.TCPDialer,
 	egressMetric metrics.Counter,
 	c *Converter,
 	options ...Option,
 ) egress.WriteCloser {
-	client := httpBatchClient(netConf, tlsConf)
+	client := httpBatchClient(netConf, tlsConf, dialer)
 	binding.URL.Scheme = "https"
 
 	writer := &HTTPSBatchWriter{
@@ -299,8 +300,8 @@ func (w *HTTPSBatchWriter) Close() error {
 	return nil
 }
 
-func httpBatchClient(netConf NetworkTimeoutConfig, tlsConf *tls.Config) *fasthttp.Client {
-	client := httpClient(netConf, tlsConf)
+func httpBatchClient(netConf NetworkTimeoutConfig, tlsConf *tls.Config, dialer *fasthttp.TCPDialer) *fasthttp.Client {
+	client := httpClient(netConf, tlsConf, dialer)
 	client.MaxIdleConnDuration = 30 * time.Second
 	client.MaxConnDuration = 30 * time.Second
 	return client

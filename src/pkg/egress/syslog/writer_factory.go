@@ -8,6 +8,7 @@ import (
 	metrics "code.cloudfoundry.org/go-metric-registry"
 	"code.cloudfoundry.org/loggregator-agent-release/src/pkg/egress"
 	v2 "code.cloudfoundry.org/loggregator-agent-release/src/pkg/ingress/v2"
+	"github.com/valyala/fasthttp"
 )
 
 type metricClient interface {
@@ -42,14 +43,27 @@ type WriterFactory struct {
 	externalTlsConfig *tls.Config
 	netConf           NetworkTimeoutConfig
 	m                 metricClient
+	ipChecker         IPChecker
+	// httpDialer is created once and shared by every per-app HTTPS writer, so
+	// the DNS cache and the 1000-dial limit are global, as with fasthttp's
+	// default dialer. Nil when there is no ipChecker.
+	httpDialer *fasthttp.TCPDialer
 }
 
-func NewWriterFactory(internalTlsConfig *tls.Config, externalTlsConfig *tls.Config, netConf NetworkTimeoutConfig, m metricClient) WriterFactory {
+func NewWriterFactory(internalTlsConfig *tls.Config, externalTlsConfig *tls.Config, netConf NetworkTimeoutConfig, m metricClient, ipChecker IPChecker) WriterFactory {
+	var httpDialer *fasthttp.TCPDialer
+	if ipChecker != nil {
+		netConf := netConf
+		netConf.IPChecker = ipChecker
+		httpDialer = checkedTCPDialer(netConf)
+	}
 	return WriterFactory{
 		internalTlsConfig: internalTlsConfig,
 		externalTlsConfig: externalTlsConfig,
 		netConf:           netConf,
 		m:                 m,
+		ipChecker:         ipChecker,
+		httpDialer:        httpDialer,
 	}
 }
 
@@ -75,6 +89,13 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 			err := NewWriterFactoryErrorf(ub.URL, "failed to load root CA")
 			return nil, err
 		}
+	}
+
+	netConf := f.netConf
+	if ub.AppID != "" {
+		netConf.IPChecker = f.ipChecker
+	} else {
+		netConf.IPChecker = nil
 	}
 
 	drainScope := "app"
@@ -103,23 +124,25 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 	case "https":
 		w = NewHTTPSWriter(
 			ub,
-			f.netConf,
+			netConf,
 			tlsCfg,
+			f.httpDialer,
 			egressMetric,
 			converter,
 		)
 	case "https-batch":
 		w = NewHTTPSBatchWriter(
 			ub,
-			f.netConf,
+			netConf,
 			tlsCfg,
+			f.httpDialer,
 			egressMetric,
 			converter,
 		)
 	case "syslog":
 		w = NewTCPWriter(
 			ub,
-			f.netConf,
+			netConf,
 			egressMetric,
 			converter,
 			appLogClient,
@@ -127,7 +150,7 @@ func (f WriterFactory) NewWriter(ub *URLBinding, appLogClient v2.LogClient) (egr
 	case "syslog-tls":
 		w = NewTLSWriter(
 			ub,
-			f.netConf,
+			netConf,
 			tlsCfg,
 			egressMetric,
 			converter,
