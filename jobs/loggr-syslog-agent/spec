@@ -45,8 +45,8 @@ properties:
     default: true
   drain_cipher_suites:
     description: |
-      An ordered, colon-delimited list of golang supported TLS cipher suites in OpenSSL or RFC format.
-      The selected cipher suite will be negotiated according to the order of this list during a TLS handshake.
+      An ordered, colon-delimited list of golang supported TLS 1.2 cipher suites in OpenSSL or RFC format.
+      The selected cipher suite will be negotiated according to the order of this list during a TLS 1.2 handshake.
 
       The following cipher suites are supported:
         - TLS_RSA_WITH_RC4_128_SHA
