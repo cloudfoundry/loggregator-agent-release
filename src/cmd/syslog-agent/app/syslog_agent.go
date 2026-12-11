@@ -161,8 +161,8 @@ func drainTLSConfig(cfg Config) (*tls.Config, *tls.Config) {
 		externalTlsConfig, err = tlsconfig.Build(
 			func(c *tls.Config) error {
 				c.MinVersion = tls.VersionTLS12
-				c.MaxVersion = tls.VersionTLS12
-				c.CipherSuites = *cipherSuites
+				c.MaxVersion = tls.VersionTLS13
+				c.CipherSuites = *cipherSuites  // only used with TLS 1.2 negotiations
 				return nil
 			},
 		).Client(

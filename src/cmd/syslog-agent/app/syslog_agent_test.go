@@ -37,6 +37,7 @@ var _ = Describe("SyslogAgent", func() {
 		pprofPort   int
 		metricsPort int
 
+		drainCerts     *testhelper.TestCerts
 		appHTTPSDrain  *syslogHTTPSServer
 		appTLSDrain    *syslogTCPServer
 		aggregateDrain *syslogTCPServer
@@ -56,7 +57,7 @@ var _ = Describe("SyslogAgent", func() {
 		pprofPort = 31000 + GinkgoParallelProcess()
 		metricsPort = 32000 + GinkgoParallelProcess()
 
-		drainCerts := testhelper.GenerateCerts("drain-ca")
+		drainCerts = testhelper.GenerateCerts("drain-ca")
 		appHTTPSDrain = newSyslogHTTPSServer(drainCerts, "")
 		appTLSDrain = newSyslogTLSServer(drainCerts, tlsconfig.WithInternalServiceDefaults(), "")
 		aggregateDrain = newSyslogTLSServer(drainCerts, tlsconfig.WithInternalServiceDefaults(), "")
@@ -353,6 +354,20 @@ var _ = Describe("SyslogAgent", func() {
 			// Could be any cipher that does not match those in
 			// tlsconfig.WithInternalServiceDefaults().
 			agentCfg.DrainCipherSuites = "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+
+			// Go ignores the configured cipher suites for TLS 1.3, so cap the
+			// drain at TLS 1.2 for the cipher mismatch to be meaningful.
+			_ = appTLSDrain.lis.Close()
+			appTLSDrain = newSyslogTLSServer(
+				drainCerts,
+				func(c *tls.Config) error {
+					err := tlsconfig.WithInternalServiceDefaults()(c)
+					c.MaxVersion = tls.VersionTLS12 //nolint:gosec
+					return err
+				},
+				"",
+			)
+			bindingCache.bindings[1].Url = fmt.Sprintf("syslog-tls://localhost:%s", appTLSDrain.port())
 		})
 
 		It("refuses to connect to that drain", func() {
@@ -376,6 +391,22 @@ var _ = Describe("SyslogAgent", func() {
 
 				Eventually(aggregateDrain.receivedMessages, 3).Should(Receive())
 			})
+		})
+	})
+
+	Context("when custom drain cipher suites are set and the drain supports TLS 1.3", func() {
+		BeforeEach(func() {
+			// TLS 1.3 suites are not configurable in Go, so the cipher list does
+			// not apply and the connection succeeds.
+			agentCfg.DrainCipherSuites = "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+		})
+
+		It("connects to that drain using TLS 1.3", func() {
+			ctx, cancel := context.WithCancel(context.Background())
+			emitLogs(ctx, appIDs, grpcPort, agentCerts)
+			defer cancel()
+
+			Eventually(appTLSDrain.receivedMessages, 3).Should(Receive())
 		})
 	})
 
@@ -505,7 +536,11 @@ func newSyslogHTTPSServer(syslogServerTestCerts *testhelper.TestCerts, clientCAF
 			panic(err)
 		}
 
-		syslogServer.receivedMessages <- msg
+		// Don't block when nothing is reading, otherwise server.Close() hangs.
+		select {
+		case syslogServer.receivedMessages <- msg:
+		default:
+		}
 	}))
 
 	tlsConfig, err := tlsconfig.Build(
