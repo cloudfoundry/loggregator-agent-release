@@ -135,9 +135,14 @@ func (m *Manager) GetDrains(sourceID string) []egress.Writer {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.sourceAccessTimes[sourceID] = time.Now()
+	// Only track sources that have app drains. SourceId is client-supplied, so
+	// tracking every ID would leave this map uncapped between idle sweeps.
+	bindings, bound := m.sourceDrainMap[sourceID]
+	if bound {
+		m.sourceAccessTimes[sourceID] = time.Now()
+	}
 	var drains []egress.Writer
-	for binding, drainHolder := range m.sourceDrainMap[sourceID] {
+	for binding, drainHolder := range bindings {
 		// Create drain writer if one does not already exist
 		if drainHolder.drainWriter == nil {
 			writer, err := m.connector.Connect(drainHolder.ctx, binding)
@@ -147,7 +152,7 @@ func (m *Manager) GetDrains(sourceID string) []egress.Writer {
 			}
 
 			drainHolder.drainWriter = writer
-			m.sourceDrainMap[sourceID][binding] = drainHolder
+			bindings[binding] = drainHolder
 
 			m.updateActiveDrainCount(1)
 		}

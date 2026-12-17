@@ -3,6 +3,7 @@ package binding_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"strings"
@@ -668,3 +669,108 @@ func (s *stubBindingFetcher) FetchBindings() ([]syslog.Binding, error) {
 func (s *stubBindingFetcher) DrainLimit() int {
 	return 100
 }
+
+var _ = Describe("Manager source access tracking", func() {
+	var (
+		stubAppBindingFetcher       *stubBindingFetcher
+		stubAggregateBindingFetcher *stubBindingFetcher
+		spyMetricClient             *metricsHelpers.SpyMetricsRegistry
+		spyConnector                *spyConnector
+	)
+
+	BeforeEach(func() {
+		stubAppBindingFetcher = newStubBindingFetcher()
+		stubAggregateBindingFetcher = newStubBindingFetcher()
+		spyMetricClient = metricsHelpers.NewMetricsRegistry()
+		spyConnector = newSpyConnector()
+	})
+
+	It("unbound flood is not tracked", func() {
+		aggregate := syslog.Binding{Hostname: "host-1",
+			Drain: syslog.Drain{Url: "syslog://aggregate.url.com"},
+		}
+		stubAppBindingFetcher.bindings <- []syslog.Binding{}
+		stubAggregateBindingFetcher.bindings <- []syslog.Binding{aggregate}
+
+		m := binding.NewManager(
+			stubAppBindingFetcher,
+			stubAggregateBindingFetcher,
+			spyConnector,
+			spyMetricClient,
+			10*time.Second,
+			10*time.Minute,
+			10*time.Minute,
+			log.New(GinkgoWriter, "", 0),
+		)
+		go m.Run()
+
+		Eventually(func() int {
+			return len(m.GetDrains("warmup"))
+		}).Should(Equal(1))
+
+		for i := 0; i < 1000; i++ {
+			Expect(m.GetDrains(fmt.Sprintf("unbound-%d", i))).To(HaveLen(1))
+		}
+		Expect(m.TrackedSourceCount()).To(Equal(0))
+	})
+
+	// startManager runs a Manager with no aggregate drains, polling every 100ms.
+	startManager := func(idleTimeout time.Duration) *binding.Manager {
+		stubAppBindingFetcher.bindings <- []syslog.Binding{}
+		stubAggregateBindingFetcher.bindings <- []syslog.Binding{}
+		m := binding.NewManager(
+			stubAppBindingFetcher,
+			stubAggregateBindingFetcher,
+			spyConnector,
+			spyMetricClient,
+			100*time.Millisecond,
+			idleTimeout,
+			10*time.Minute,
+			log.New(GinkgoWriter, "", 0),
+		)
+		go m.Run()
+		return m
+	}
+
+	pushAppBinding := func() {
+		stubAppBindingFetcher.bindings <- []syslog.Binding{
+			{AppId: "app-1", Hostname: "host-1",
+				Drain: syslog.Drain{Url: "syslog://drain.url.com"},
+			},
+		}
+	}
+
+	activeDrains := func() float64 {
+		return spyMetricClient.GetMetric("active_drains", map[string]string{"unit": "count"}).Value()
+	}
+
+	It("binding arrives after first envelope", func() {
+		// Long idle timeout so cleanup cannot fire during the assertions below.
+		m := startManager(10 * time.Minute)
+
+		// Envelope arrives before its binding: not tracked, no writer.
+		Expect(m.GetDrains("app-1")).To(BeEmpty())
+		Expect(m.TrackedSourceCount()).To(Equal(0))
+
+		pushAppBinding()
+
+		// Once bound, the next GetDrains creates the writer and tracks the source.
+		Eventually(func() []egress.Writer {
+			return m.GetDrains("app-1")
+		}).Should(HaveLen(1))
+		Expect(m.TrackedSourceCount()).To(Equal(1))
+		Expect(activeDrains()).To(Equal(1.0))
+	})
+
+	It("idle cleanup untracks a bound source", func() {
+		m := startManager(500 * time.Millisecond)
+		pushAppBinding()
+		Eventually(func() []egress.Writer {
+			return m.GetDrains("app-1")
+		}).Should(HaveLen(1))
+
+		// With no further envelopes, idle cleanup resets the writer and untracks it.
+		Eventually(m.TrackedSourceCount, 3*time.Second).Should(Equal(0))
+		Eventually(activeDrains).Should(Equal(0.0))
+	})
+})
