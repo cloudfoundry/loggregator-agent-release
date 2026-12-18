@@ -50,11 +50,17 @@ properties:
     default: true
 
   otel_retry.max_retries:
-    description: "Maximum number of retry attempts before a failed OTel Collector export batch is dropped"
+    description: "Maximum number of retry attempts before a failed OTel Collector export batch is dropped. 0 disables retry. May be cut short when the retry queue is full, see otel_retry.queue_size."
     default: 7
 
   otel_retry.queue_size:
-    description: "Per-signal retry queue capacity (number of export batches that can be buffered per signal type)"
+    description: |
+      Per-signal retry queue capacity (number of export batches that can be
+      buffered per signal type). This is a hard bound on the number of
+      batches held for retries (at most queue_size + 1 per signal), not on bytes. Set to 0 to disable
+      retry. When the queue is full, new batches, and batches being retried,
+      are dropped, so otel_retry.max_retries is not guaranteed under sustained
+      collector backpressure. Must not be negative.
     default: 1024
 
   tls.ca_cert:
