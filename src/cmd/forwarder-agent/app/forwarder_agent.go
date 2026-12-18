@@ -95,7 +95,7 @@ func (s *ForwarderAgent) Run() {
 	ingressDropped := s.m.NewCounter(
 		"dropped",
 		"Total number of dropped envelopes.",
-		metrics.WithMetricLabels(map[string]string{"direction": "ingress"}),
+		metrics.WithMetricLabels(map[string]string{"direction": "ingress", "protocol": "loggregator"}),
 	)
 	diode := diodes.NewManyToOneEnvelopeV2(10000, gendiodes.AlertFunc(func(missed int) {
 		ingressDropped.Add(float64(missed))
@@ -244,9 +244,18 @@ func otelCollectorClient(dest destination, grpc GRPC, m Metrics, emitTraces, emi
 
 	occl := log.New(l.Writer(), fmt.Sprintf("[OTEL COLLECTOR CLIENT] -> %s: ", dest.Ingress), l.Flags())
 
+	dropped := m.NewCounter(
+		"dropped",
+		"Total number of dropped envelopes.",
+		metrics.WithMetricLabels(map[string]string{
+			"direction": "egress",
+			"protocol":  dest.Protocol,
+		}),
+	)
 	writerCfg := otelcolclient.GRPCWriterConfig{
 		MaxRetries:     otelRetry.MaxRetries,
 		RetryQueueSize: otelRetry.RetryQueueSize,
+		OnDrop:         func(n int) { dropped.Add(float64(n)) },
 	}
 	w, err := otelcolclient.NewGRPCWriter(dest.Ingress, clientCreds, writerCfg, occl)
 	if err != nil {
