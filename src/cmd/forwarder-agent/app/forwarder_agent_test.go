@@ -107,6 +107,7 @@ var _ = Describe("App", func() {
 	It("emits a dropped metric for envelope ingress", func() {
 		et := map[string]string{
 			"direction": "ingress",
+			"protocol":  "loggregator",
 		}
 
 		Eventually(func() bool {
@@ -117,6 +118,7 @@ var _ = Describe("App", func() {
 
 		Expect(m).ToNot(BeNil())
 		Expect(m.Opts.ConstLabels).To(HaveKeyWithValue("direction", "ingress"))
+		Expect(m.Opts.ConstLabels).To(HaveKeyWithValue("protocol", "loggregator"))
 	})
 
 	It("emits an expired metric for each egress destination", func() {
@@ -657,6 +659,20 @@ var _ = Describe("App", func() {
 			Eventually(agentMetrics.HasMetric).WithArguments("egress_expired_total", et).Should(BeTrue())
 
 			m := agentMetrics.GetMetric("egress_expired_total", et)
+			for k, v := range et {
+				Expect(m.Opts.ConstLabels).To(HaveKeyWithValue(k, v))
+			}
+		})
+
+		It("emits a dropped metric", func() {
+			et := map[string]string{
+				"direction": "egress",
+				"protocol":  "otelcol",
+			}
+
+			Eventually(agentMetrics.HasMetric).WithArguments("dropped", et).Should(BeTrue())
+
+			m := agentMetrics.GetMetric("dropped", et)
 			for k, v := range et {
 				Expect(m.Opts.ConstLabels).To(HaveKeyWithValue(k, v))
 			}
